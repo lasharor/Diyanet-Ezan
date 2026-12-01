@@ -1,0 +1,103 @@
+type: custom:button-card
+section_mode: true
+grid_options:
+  columns: 12
+  rows: auto
+name: NAMAZ VAKTİ
+icon: mdi:mosque
+show_label: false
+show_state: false
+update_timer: 10000
+variables:
+  prayer_next_entity: ""
+tap_action:
+  action: none
+hold_action:
+  action: none
+custom_fields:
+  summary: |-
+    [[[
+    function esc(value) {
+      return String(value == null ? '' : value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function message(title, detail) {
+      return '<div class="prayer-message"><strong>' + esc(title) + '</strong><span>' + esc(detail) + '</span></div>';
+    }
+    var registry = hass.entities || {};
+    var id = String(variables.prayer_next_entity || '').trim();
+    if (!id) {
+      var candidates = Object.keys(states).filter(function (key) {
+        var item = states[key];
+        var attrs = item && item.attributes || {};
+        var platform = (registry[key] || {}).platform;
+        return key.indexOf('sensor.') === 0 && attrs.device_class === 'timestamp' &&
+          Object.prototype.hasOwnProperty.call(attrs, 'prayer') && (!platform || platform === 'diyanet_ezan');
+      });
+      if (candidates.length > 1) return message('Vakit kaynağını seç', 'prayer_next_entity alanına ilgili ilçenin sıradaki vakit sensörünü yaz.');
+      if (candidates.length === 0) return message('Vakitler bekleniyor', 'Diyanet Ezan kurulup veriler geldiğinde otomatik görünür.');
+      id = candidates[0];
+    }
+    var next = states[id];
+    if (!next) return message('Vakit sensörü bulunamadı', 'Sıradaki vakit sensörünün kimliğini kontrol et.');
+    if (next.state === 'unavailable') return message('Vakit kaynağına erişilemiyor', 'Diyanet Ezan entegrasyonunu kontrol et.');
+    if (next.state === 'unknown' || !next.state) return message('Vakitler yükleniyor', 'Güncel vakit bilgisi bekleniyor.');
+    var names = {imsak: 'İmsak', gunes: 'Güneş', ogle: 'Öğle', ikindi: 'İkindi', aksam: 'Akşam', yatsi: 'Yatsı'};
+    var current = {imsak: 'Yatsı', gunes: 'Sabah', ogle: 'Güneş sonrası', ikindi: 'Öğle', aksam: 'İkindi', yatsi: 'Akşam'};
+    var attrs = next.attributes || {};
+    var code = String(attrs.prayer || '').toLocaleLowerCase('tr-TR').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i');
+    var stamp = String(next.state).trim();
+    var target = /(Z|[+-]\d{2}:\d{2})$/i.test(stamp) ? Date.parse(stamp) : NaN;
+    if (!Object.prototype.hasOwnProperty.call(names, code) || !Number.isFinite(target)) return message('Vakit bilgisi eksik', 'Tarih ve prayer özniteliği olan sıradaki vakit sensörü gerekli.');
+    var remaining = target - Date.now();
+    if (remaining <= 0) return message(remaining > -60000 ? 'Vakit girdi' : 'Vakit bilgisi güncelleniyor', 'Sıradaki vakit bilgisi bekleniyor.');
+    if (remaining > 36 * 60 * 60 * 1000) return message('Vakit tablosunu kontrol et', 'Sıradaki vakit tarihi beklenenden ileride.');
+    var minutes = Math.ceil(remaining / 60000);
+    var hours = Math.floor(minutes / 60);
+    var rest = minutes % 60;
+    var duration = (hours ? hours + ' saat' : '') + (hours && rest ? ' ' : '') + (rest ? rest + ' dakika' : '') + ' kaldı';
+    var clock = new Intl.DateTimeFormat('tr-TR', {hour: '2-digit', minute: '2-digit', hour12: false, timeZone: hass.config && hass.config.time_zone || 'Europe/Istanbul'}).format(new Date(target));
+    var heading = code === 'gunes' ? 'Güneşin doğmasına' : names[code] + ' vaktine';
+    var context = code === 'ogle' ? current[code] : 'Şu an: ' + current[code];
+    return '<div class="prayer-target">' + esc(heading) + '</div>' +
+      '<div class="prayer-countdown">' + esc(duration) + '</div>' +
+      '<div class="prayer-meta"><span>' + esc(context) + '</span><span>' + esc(names[code]) + ' · ' + esc(clock) + '</span></div>';
+    ]]]
+styles:
+  card:
+    - padding: 12px
+    - border-radius: 17px
+    - box-sizing: border-box
+    - background: linear-gradient(135deg, rgba(12, 31, 53, 0.98), rgba(7, 18, 33, 0.98))
+    - border: 1px solid rgba(88, 204, 234, 0.35)
+    - box-shadow: inset 0 0 18px rgba(42, 194, 235, 0.04)
+  grid:
+    - grid-template-areas: '"n i" "summary summary"'
+    - grid-template-columns: minmax(0, 1fr) 24px
+    - grid-template-rows: 22px auto
+    - row-gap: 8px
+  name:
+    - justify-self: start
+    - color: '#d7edf5'
+    - font-size: 12px
+    - font-weight: 600
+    - letter-spacing: 0.06em
+  icon:
+    - width: 22px
+    - color: '#68e5f8'
+  img_cell:
+    - width: 24px
+    - height: 24px
+  custom_fields:
+    summary:
+      - width: 100%
+      - min-width: 0
+      - white-space: normal
+      - text-align: left
+extra_styles: |
+  .prayer-target{font-size:15px;line-height:21px;color:#aec7d9}
+  .prayer-countdown{margin:3px 0 9px;font-size:23px;line-height:29px;font-weight:600;color:#9deeff;font-variant-numeric:tabular-nums;overflow-wrap:break-word}
+  .prayer-meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11px;line-height:16px;color:#88b5c8}
+  .prayer-message{display:flex;flex-direction:column;gap:7px;min-height:62px;justify-content:center;white-space:normal}
+  .prayer-message strong{font-size:14px;line-height:20px;font-weight:500;color:#d7edf5}
+  .prayer-message span{font-size:11px;line-height:16px;color:#88b5c8}
+
