@@ -9,11 +9,13 @@ Thank you for considering contributing to the Diyanet-Ezan project! Here are som
 ## Contributing Code
 1. **Fork the repository** and create your branch from `main`.
 2. **Make your changes** and ensure that your code adheres to the existing code style.
-3. **Test your changes** thoroughly.
-4. **Submit a pull request** describing the changes you made and why they are necessary.
+3. **Test your changes** thoroughly. The tests need Python 3.12 or newer and only pytest:
 
-## Code of Conduct
-Please adhere to the project's [Code of Conduct](link_to_code_of_conduct) while interacting with others in the community.
+   ```bash
+   pip install pytest
+   pytest -q tests
+   ```
+4. **Submit a pull request** describing the changes you made and why they are necessary.
 
 ## Licensing
 By contributing to this project, you agree that your contributions will be licensed under the same license as the project.
